@@ -489,6 +489,7 @@ function handleInput(e) {
     if (!termObj || !termObj.components[ci] || !termObj.components[ci].items[ii]) return;
     const item = termObj.components[ci].items[ii];
     item[val] = input.value;
+    if (val === 'earned' && termObj.components[ci].type !== 'other') cueScore(input, item.earned, false, parseFloat(item.max) || 100);
 
     clearTimeout(input._valTimer);
     // Live validation after a typing pause; the score cue lives in handleChange (on commit).
@@ -539,14 +540,44 @@ function handleChange(e) {
     return;
   }
 
-  // Score cue on commit (blur/Enter/spinner), not per keystroke: "8" then "0" must cue once.
+  // Score cue: one sound per finished entry, as early as the number is unambiguous.
   const input = e.target.closest('input');
   const { term, ci, ii, val } = input?.dataset || {};
   if (val !== 'earned' || !term || ci === undefined || ii === undefined) return;
   const comp = (term === 'midterm' ? State.course?.midterm : State.course?.finals)?.components?.[ci];
   if (!comp || comp.type === 'other') return;
-  const s = parseFloat(comp.items[ii]?.earned);
+  const item = comp.items[ii];
+  cueScore(input, item?.earned, true, parseFloat(item?.max) || 100);
+}
+
+// One cue per finished entry, as early as the number is unambiguous. "8" can still become
+// "80" and "10" can still become "100", so a value only cues once every number its digits
+// could still turn into sits in the same band (<50 / =50 / >50); anything still able to
+// cross 50 waits for blur, where we always cue.
+let lastCue = { input: null, value: '', band: '' };
+
+function cueBand(x) { return x < 50 ? 'lo' : x === 50 ? 'eq' : 'hi'; }
+
+// Highest value the typed digits can still reach: a fraction ("45" -> 45.999) or extra
+// digits ("8" -> 89), clamped to the item's max (default 100).
+function cueCeiling(n, typed, cap) {
+  const dot = typed.indexOf('.');
+  const d = dot < 0 ? 0 : typed.length - dot - 1;
+  let max = Math.min(n + Math.pow(10, -d) - 1e-9, cap);
+  if (dot < 0) for (let pow = 10; n > 0 && n * pow <= cap; pow *= 10) max = Math.max(max, Math.min((n + 1) * pow - 1, cap));
+  return max;
+}
+
+function cueScore(input, raw, isCommit, cap) {
+  const v = (raw || '').trim();
+  if (v === '') { lastCue = { input: null, value: '', band: '' }; return; }
+  if (lastCue.input === input && !v.startsWith(lastCue.value)) lastCue = { input: null, value: '', band: '' };
+  const s = parseFloat(v);
   if (isNaN(s)) return;
+  cap = cap > 0 ? cap : 100;
+  if (!isCommit && cueBand(s) !== cueBand(cueCeiling(s, v, cap))) return;
+  if (lastCue.input === input && v.startsWith(lastCue.value) && (v === lastCue.value || cueBand(s) === lastCue.band)) return;
+  lastCue = { input, value: v, band: cueBand(s) };
   UI.playScoreCue(s);
   if (s > 50) showEyebrowPopup(s);
 }
