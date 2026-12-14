@@ -128,15 +128,16 @@ const Render = {
           ${Render._termContent(c.finals?.components || [], 'finals')}
         </div>
       </div>
+      <div class="target-card">
+        <label class="target-label" for="target-grade">Target grade</label>
+        <input type="number" id="target-grade" min="0" max="100" step="0.1" inputmode="decimal" placeholder="—" value="${c.targetGrade ?? ''}">
+        <span class="target-result" id="target-result" aria-live="polite">${targetText(c)}</span>
+      </div>
       <div class="final-grade-row" id="final-grade-row">
           <button class="eye-btn" id="eye-btn" aria-label="Show or hide final grade" aria-pressed="${gradesRevealed}">${gradesRevealed ? ICONS.eye : ICONS.eyeOff}</button>
         <div class="final-grade-box">
           <span class="final-grade-label">Final Grade</span>
           <span class="final-grade-value ${gradesRevealed ? scoreColor(fg) : ''}" id="final-grade-val">${gradesRevealed ? fg + '%' : '•••'}</span>
-          <span class="target-line">
-            Target <input type="number" id="target-grade" min="0" max="100" step="0.1" inputmode="decimal" placeholder="—" value="${c.targetGrade ?? ''}" aria-label="Target grade percent">
-            <span class="target-result" id="target-result">${targetText(c)}</span>
-          </span>
         </div>
       </div>
       <div class="calc-section" id="calc-section" aria-expanded="${c._calcExpanded !== false}">
@@ -372,6 +373,8 @@ const Render = {
     if (midEl) { midEl.textContent = fmtPct(midterm) + '%'; midEl.className = 'term-score ' + scoreColor(midterm); }
     if (finEl) { finEl.textContent = fmtPct(finals) + '%'; finEl.className = 'term-score ' + scoreColor(finals); }
     if (fgEl) { fgEl.textContent = gradesRevealed ? fg + '%' : '•••'; fgEl.className = 'final-grade-value' + (gradesRevealed ? ' ' + scoreColor(fg) : ''); }
+    const eyeBtn = document.getElementById('eye-btn');
+    if (eyeBtn) { eyeBtn.innerHTML = gradesRevealed ? ICONS.eye : ICONS.eyeOff; eyeBtn.setAttribute('aria-pressed', gradesRevealed); }
     this.updateCalcSection();
   }
 };

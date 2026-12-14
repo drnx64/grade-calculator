@@ -29,10 +29,9 @@ const UI = {
     this._echoTimer = setTimeout(() => row.classList.remove('echo'), 900);
   },
 
-  // Rounded final grade: below 50 -> womp-womp, exactly 50 -> ting, else the original reveal sound.
-  playRevealSound(grade) {
-    const src = grade < 50 ? WOMP_WOMP : grade === 50 ? TING_CHECK : REVEAL_SOUND;
-    try { new Audio(src).play().catch(() => {}); } catch {}
+  // Eye button: same fahh every time, open or close.
+  playFahh() {
+    try { new Audio(FAHH).play().catch(() => {}); } catch {}
   },
 
   // Item score cue: below 50 -> womp, exactly 50 -> ting, above -> vine boom.

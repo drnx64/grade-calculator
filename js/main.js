@@ -3,6 +3,7 @@ let calcTimer;
 function debouncedRecalc() {
   clearTimeout(calcTimer);
   clearTimeout(window.contentRenderTimer);
+  gradesRevealed = false; // any grade change re-hides the reveal
   calcTimer = setTimeout(() => Render.updateScores(), 80);
 }
 
@@ -54,6 +55,7 @@ function targetText(c) {
 
 function revealGrades() {
   UI.echoEye();
+  UI.playFahh();
   const btn = document.getElementById('eye-btn');
   const val = document.getElementById('final-grade-val');
   if (!btn || !val) return;
@@ -75,7 +77,6 @@ function revealGrades() {
   val.textContent = fg + '%';
   gradesRevealed = true;
   btn.innerHTML = ICONS.eye;
-  UI.playRevealSound(fg);
 
   const overlay = document.createElement('div');
   overlay.className = 'grade-overlay';
@@ -395,6 +396,7 @@ function handleInput(e) {
   if (input.id === 'system-select') {
     State.updateCourse(c => { c.system = input.value; });
     saveAndToast();
+    gradesRevealed = false;
     Render.courseContent();
     return;
   }
@@ -489,19 +491,12 @@ function handleInput(e) {
     item[val] = input.value;
 
     clearTimeout(input._valTimer);
-    // Cue after typing pauses: one keystroke must not cue a mid-typed value ("100" fires "10").
+    // Live validation after a typing pause; the score cue lives in handleChange (on commit).
     input._valTimer = setTimeout(() => {
       Validator.reset();
       Validator.score(item.earned, item.max, item.passing, uid);
       if (val === 'earned' || val === 'max' || val === 'passing') Validator.clearField(uid, val);
       Validator.show();
-      if (val === 'earned' && termObj.components[ci].type !== 'other') {
-        const s = parseFloat(item.earned);
-        if (!isNaN(s)) {
-          UI.playScoreCue(s);
-          if (s >= 50) showEyebrowPopup(s);
-        }
-      }
     }, 400);
 
     State.save();
@@ -541,7 +536,19 @@ function handleChange(e) {
   if (e.target.id === 'import-file') {
     if (e.target.files[0]) Export.importJson(e.target.files[0]);
     e.target.value = '';
+    return;
   }
+
+  // Score cue on commit (blur/Enter/spinner), not per keystroke: "8" then "0" must cue once.
+  const input = e.target.closest('input');
+  const { term, ci, ii, val } = input?.dataset || {};
+  if (val !== 'earned' || !term || ci === undefined || ii === undefined) return;
+  const comp = (term === 'midterm' ? State.course?.midterm : State.course?.finals)?.components?.[ci];
+  if (!comp || comp.type === 'other') return;
+  const s = parseFloat(comp.items[ii]?.earned);
+  if (isNaN(s)) return;
+  UI.playScoreCue(s);
+  if (s > 50) showEyebrowPopup(s);
 }
 
 function handleKeydown(e) {
