@@ -1,0 +1,90 @@
+/* Mobile-first layer. Loaded last; each block notes the UX reason. */
+
+/* Numbers never jitter as values change. */
+input[type="number"], .final-grade-value, .term-score, .comp-score, .comp-badge,
+.weight-bar, .weight-bar-legend, .calc-line, #whatif-result { font-variant-numeric: tabular-nums; }
+
+/* Text roles meet 4.5:1 on paper surfaces. */
+.score-green { color: var(--pass-text); }
+.score-yellow { color: var(--caution-text); }
+.score-red { color: var(--fail-text); }
+
+/* Focus: dark ring with light gap, >=3:1 on every surface. */
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: var(--focus-ring); }
+
+/* 44px targets everywhere a thumb lands. */
+button, .tab, .tab-add, .action-bar-item, .header-icon-btn, .comp-header-btn,
+.term-add-comp, .system-option, .eye-btn, .toast-undo-btn, label.action-bar-item { min-height: var(--tap); min-width: var(--tap); }
+.comp-row input, .card .field input, .term-weight-input, #passing-target, #target-grade, .modal-body .field input {
+  min-height: var(--tap); font-size: 16px; /* 16px stops iOS zoom-on-focus */
+}
+.comp-header-btn { display: inline-flex; align-items: center; justify-content: center; }
+
+/* Safe areas for notched phones. */
+.app { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+html, body { overflow-x: hidden; }
+
+/* Eye echo: two rings expand from the pressed button, value fades in. */
+.eye-btn { position: relative; width: var(--tap); height: var(--tap); }
+.eye-btn::before, .eye-btn::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid var(--brass); opacity: 0; pointer-events: none; }
+.echo .eye-btn::before { animation: eyeEcho 650ms ease-out; }
+.echo .eye-btn::after { animation: eyeEcho 650ms 140ms ease-out; }
+.echo .final-grade-value { animation: valueEcho var(--dur-slow) ease-out; }
+@keyframes eyeEcho { from { transform: scale(1); opacity: .6; } to { transform: scale(2.6); opacity: 0; } }
+@keyframes valueEcho { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .echo .eye-btn::before, .echo .eye-btn::after, .echo .final-grade-value { animation: none; }
+}
+
+/* Undo toast */
+.toast-undo { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-4); }
+.toast-undo-btn { border: 1px solid rgba(244,241,232,.5); background: transparent; color: var(--chalk); border-radius: var(--radius-sm); padding: 0 var(--sp-3); font-weight: 600; }
+
+/* Never rely on hover for tab actions (no hover on touch). */
+.tab[aria-selected="true"] .tab-actions { opacity: 1; }
+.tab-action { padding: 10px; }
+
+/* Error text pairs an icon-free message with a visible border, not color alone. */
+.field-error { color: var(--fail-text); font-size: var(--fs-xs); font-weight: 600; }
+
+/* ---------- Phones: <=680px ---------- */
+@media (max-width: 680px) {
+  /* Action bar: labelled 2x2 grid; labels back on (icon-only was ambiguous). */
+  .action-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-2); }
+  .action-bar-sep { display: none; }
+  .action-bar-item { justify-content: center; border: 1px solid var(--border); font-size: var(--fs-sm); }
+  .action-bar-item span, .header-icon-btn span { display: inline; }
+  .header-icon-btn { border: 1px solid var(--border); }
+
+  /* Item row: name on top, numeric fields in one aligned line. */
+  .comp-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); padding: var(--sp-3) var(--sp-2); }
+  .comp-row .field, .comp-row .field-sm { flex: none; min-width: 0; }
+  .comp-row .field:first-child { grid-column: 1 / -1; }
+  .comp-row .field label { font-size: var(--fs-xs); }
+
+  /* Summary stays in view while typing scores. Bottom = thumb zone. */
+  .final-grade-row {
+    position: sticky; bottom: 0; z-index: 5; margin: var(--sp-4) calc(-1 * var(--sp-3)) 0;
+    padding: var(--sp-2) var(--sp-3) calc(var(--sp-2) + env(safe-area-inset-bottom));
+    background: var(--paper-raised); border-top: 1px solid var(--border);
+  }
+  .final-grade-value { font-size: var(--fs-xl); }
+  .toast-container { bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+  /* Modals become bottom sheets. */
+  .modal-backdrop { align-items: flex-end; }
+  .modal { width: 100%; max-width: none; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding-bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateY(24px); }
+  .modal-backdrop.is-open .modal { transform: translateY(0); }
+}
+
+/* Stack system options + weights at the narrowest widths. */
+@media (max-width: 360px) {
+  .comp-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .header-title { font-size: 1.05rem; }
+}
+
+/* ---------- Wide: >=1024px ---------- */
+@media (min-width: 1024px) {
+  .app { max-width: 1040px; }
+  .term-grid { gap: var(--sp-6); }
+}
