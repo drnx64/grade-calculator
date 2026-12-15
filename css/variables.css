@@ -53,6 +53,7 @@
   --z-overlay: 200;
   --z-eyebrow: 300;
   --z-top: 400;
+--z-boot: 500;
 
   /* Spacing (4px grid), type scale, focus */
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-6: 24px;

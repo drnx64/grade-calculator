@@ -489,6 +489,51 @@
   box-shadow: var(--shadow-lg);
 }
 
+/* ===== Boot overlay ===== */
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-boot);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: var(--paper);
+  transition: opacity 0.4s var(--ease);
+}
+.boot.is-done {
+  opacity: 0;
+  pointer-events: none;
+}
+.boot-mark {
+  font-family: var(--font-display);
+  font-size: clamp(34px, 9vw, 56px);
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+.boot-spin {
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--border);
+  border-top-color: var(--brass);
+  border-radius: 50%;
+  animation: boot-spin 0.8s linear infinite;
+}
+@keyframes boot-spin {
+  to { transform: rotate(360deg); }
+}
+.boot-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+  opacity: 0;
+  transition: opacity 0.6s var(--ease);
+}
+.boot-note.is-slow {
+  opacity: 1;
+}
+
 /* ===== Grade Overlay ===== */
 .grade-overlay {
   position: fixed;

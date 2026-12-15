@@ -31,13 +31,44 @@ const UI = {
 
   // Eye button: same fahh every time, open or close.
   playFahh() {
-    try { new Audio(FAHH).play().catch(() => {}); } catch {}
+    this._play(SFX.eye);
   },
 
   // Item score cue: below 50 -> womp, exactly 50 -> ting, above -> vine boom.
   playScoreCue(score) {
-    const src = score < 50 ? WOMP_WOMP : score === 50 ? TING_CHECK : VINE_SFX;
+    this._play(score < 50 ? SFX.below50 : score === 50 ? SFX.exactly50 : SFX.above50);
+  },
+
+  // Random path from the band's list. Empty list = no sound, no error.
+  _play(list) {
+    if (!list || !list.length) return;
+    const src = list[Math.floor(Math.random() * list.length)];
     try { new Audio(src).play().catch(() => {}); } catch {}
+  },
+
+  // Resolves once every listed asset answered, or a slow asset / slow network gives up.
+  preload() {
+    const paths = [].concat(
+      ART.above50, ART.below50, ART.exactly50,
+      SFX.above50, SFX.below50, SFX.exactly50, SFX.eye
+    );
+    if (!paths.length) return Promise.resolve();
+    const one = (src) => new Promise((done) => {
+      const timer = setTimeout(done, 3000); // one dead file must not hold the whole app
+      const finish = () => { clearTimeout(timer); done(); };
+      if (/\.(jpe?g|png|gif|webp)$/i.test(src)) {
+        const img = new Image();
+        img.onload = img.onerror = finish;
+        img.src = src;
+      } else {
+        const a = new Audio();
+        a.onloadeddata = a.onerror = finish;
+        a.preload = 'auto';
+        a.src = src;
+      }
+    });
+    const cap = new Promise(r => setTimeout(r, 12000)); // hard stop, show the app anyway
+    return Promise.race([Promise.allSettled(paths.map(one)), cap]);
   },
 
   // Snapshot the course before a row/group removal; offer Undo afterwards.

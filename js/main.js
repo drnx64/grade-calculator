@@ -505,23 +505,27 @@ function handleInput(e) {
   }
 }
 
-function showEyebrowPopup(score) {
-  if (!EYEBROW_IMGS || !EYEBROW_IMGS.length) return;
+// Band popup: random asset, random spot, random tilt, same shake-in for every band.
+// Fresh <img> each call so a gif starts from frame 0 every time.
+function showBandPopup(band, width, hold) {
+  const list = ART[band];
+  if (!list || !list.length) return;
   try {
-    const idx = Math.floor(Math.random() * EYEBROW_IMGS.length);
-    const w = 80 + (score - 50) * 7;
-    const l = 5 + Math.random() * 65;
-    const t = 5 + Math.random() * 40;
-    const rot = (Math.random() - 0.5) * 90;
+    const src = list[Math.floor(Math.random() * list.length)];
 
     const el = document.createElement('div');
     el.className = 'eyebrow-popup';
-    el.style.left = l + 'vw';
-    el.style.top = t + 'vh';
-    el.style.width = w + 'px';
-    el.style.transform = 'rotate(' + rot + 'deg)';
-    el.innerHTML = '<img src="' + EYEBROW_IMGS[idx] + '" alt="">';
+    el.style.left = 5 + Math.random() * 65 + 'vw';
+    el.style.top = 5 + Math.random() * 40 + 'vh';
+    el.style.width = width + 'px';
+    el.style.transform = 'rotate(' + (Math.random() - 0.5) * 90 + 'deg)';
+    el.innerHTML = '<img src="' + src + '" alt="">';
     document.body.appendChild(el);
+
+    el.querySelector('img').animate([
+      { opacity: 0, transform: 'scale(0.55)' },
+      { opacity: 1, transform: 'scale(1)' }
+    ], { duration: 280, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
 
     setTimeout(() => {
       el.animate([
@@ -529,8 +533,14 @@ function showEyebrowPopup(score) {
         { opacity: 0 }
       ], { duration: 400, easing: 'ease', fill: 'forwards' });
       setTimeout(() => el.remove(), 450);
-    }, 1200);
+    }, hold);
   } catch (e) { }
+}
+
+// Score popup by band; width scales with how far past 50 the score sits.
+function cuePopup(s) {
+  if (s > 50) showBandPopup('above50', 80 + (s - 50) * 7, 1200);
+  else if (s === 50) showBandPopup('exactly50', 260, 2500); // gif needs longer to play
 }
 
 function handleChange(e) {
@@ -579,7 +589,7 @@ function cueScore(input, raw, isCommit, cap) {
   if (lastCue.input === input && v.startsWith(lastCue.value) && (v === lastCue.value || cueBand(s) === lastCue.band)) return;
   lastCue = { input, value: v, band: cueBand(s) };
   UI.playScoreCue(s);
-  if (s > 50) showEyebrowPopup(s);
+  cuePopup(s);
 }
 
 function handleKeydown(e) {
@@ -893,13 +903,23 @@ Object.defineProperty(window, 'autocomplete', {
 
 // ===== Init =====
 document.addEventListener('DOMContentLoaded', () => {
-  UI.init();
-  State.load();
-  Render.all();
-  document.addEventListener('click', handleClick);
-  document.addEventListener('input', handleInput);
-  document.addEventListener('change', handleChange);
-  document.addEventListener('keydown', handleKeydown);
-  document.addEventListener('contextmenu', handleContextMenu);
+  // Overlay is already painted; tell the user why it is taking long.
+  const slowNote = setTimeout(() => document.getElementById('boot-note')?.classList.add('is-slow'), 2000);
+  UI.preload().then(() => {
+    clearTimeout(slowNote);
+    const boot = document.getElementById('boot');
+    if (boot) {
+      boot.classList.add('is-done');
+      setTimeout(() => boot.remove(), 450);
+    }
+    UI.init();
+    State.load();
+    Render.all();
+    document.addEventListener('click', handleClick);
+    document.addEventListener('input', handleInput);
+    document.addEventListener('change', handleChange);
+    document.addEventListener('keydown', handleKeydown);
+    document.addEventListener('contextmenu', handleContextMenu);
+  });
 });
 
