@@ -2,6 +2,7 @@
 const ART = {
   above50: [
     'assets/media/above50/4bf48506350b44809465c96341c94b7a.jpg',
+    'assets/media/above50/5542bf475b43053e195fbfd185ff9488.jpg',
     'assets/media/above50/dd063ad167fd49546e65ae97b0c5b67c.jpg',
     'assets/media/above50/e4888878e69f8de3da6cab8b239c40d9.jpg',
     'assets/media/above50/eyebrow-1.jpg',
@@ -12,6 +13,11 @@ const ART = {
     'assets/media/above50/images.jpg',
   ],
   below50: [
+    'assets/media/below50/7b5be0fd8f166619f049c0257f8b895f.jpg',
+    'assets/media/below50/88245ad07dcfa4017037c4f22fdc38bf.jpg',
+    'assets/media/below50/akkubaba007-jerry.gif',
+    'assets/media/below50/artworks-CHUebWaaq6jdZi6t-plgC5A-t1080x1080.jpg',
+    'assets/media/below50/ff5e4b63787e0a8e7f40c7f07086e3c6.jpg',
     'assets/media/below50/images (2).jpg',
     'assets/media/below50/tanginalala-tanginaanglala.png',
   ],
@@ -33,11 +39,14 @@ const SFX = {
   ],
   exactly50: [
     'assets/sounds/exactly50/exactly-50.mp3',
-    'assets/sounds/exactly50/faaaaaaaaaaahhhhhhh-bass-boosted.mp3',
   ],
   eye: [
     'assets/sounds/eye/eye.mp3',
+    'assets/sounds/eye/faaaaaaaaaaahhhhhhh-bass-boosted.mp3',
     'assets/sounds/eye/fah-perfect-sync.mp3',
     'assets/sounds/eye/fahhh-in-your-ear.mp3',
+  ],
+  bg: [
+    'assets/sounds/bg/bg.mp3',
   ],
 };

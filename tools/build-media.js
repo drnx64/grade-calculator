@@ -23,7 +23,7 @@ function emit(key, files) {
 }
 
 const media = ['above50', 'below50', 'exactly50'].map(b => [b, pick(path.join(ROOT, 'assets', 'media', b), IMG)]);
-const sound = ['above50', 'below50', 'exactly50', 'eye'].map(b => [b, pick(path.join(ROOT, 'assets', 'sounds', b), SFX)]);
+const sound = ['above50', 'below50', 'exactly50', 'eye', 'bg'].map(b => [b, pick(path.join(ROOT, 'assets', 'sounds', b), SFX)]);
 
 const art = media.flatMap(([, f]) => f).reduce((n, f) => n + fs.statSync(path.join(ROOT, f)).size, 0);
 const sfx = sound.flatMap(([, f]) => f).reduce((n, f) => n + fs.statSync(path.join(ROOT, f)).size, 0);

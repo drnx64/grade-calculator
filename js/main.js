@@ -489,7 +489,10 @@ function handleInput(e) {
     if (!termObj || !termObj.components[ci] || !termObj.components[ci].items[ii]) return;
     const item = termObj.components[ci].items[ii];
     item[val] = input.value;
-    if (val === 'earned' && termObj.components[ci].type !== 'other') cueScore(input, item.earned, false, parseFloat(item.max) || 100);
+    if (val === 'earned' && termObj.components[ci].type !== 'other') {
+      UI.startBg(); // background music begins with the first score keystroke
+      cueScore(input, item.earned, false, parseFloat(item.max) || 100);
+    }
 
     clearTimeout(input._valTimer);
     // Live validation after a typing pause; the score cue lives in handleChange (on commit).
@@ -509,9 +512,10 @@ function handleInput(e) {
 // Fresh <img> each call so a gif starts from frame 0 every time.
 function showBandPopup(band, width, hold) {
   const list = ART[band];
-  if (!list || !list.length) return;
+  if (!list || !list.length) { log('popup skip: ART.' + band + ' is empty'); return; }
   try {
     const src = list[Math.floor(Math.random() * list.length)];
+    log('popup ' + band + ' -> ' + src);
 
     const el = document.createElement('div');
     el.className = 'eyebrow-popup';
@@ -541,6 +545,7 @@ function showBandPopup(band, width, hold) {
 function cuePopup(s) {
   if (s > 50) showBandPopup('above50', 80 + (s - 50) * 7, 1200);
   else if (s === 50) showBandPopup('exactly50', 260, 2500); // gif needs longer to play
+  else showBandPopup('below50', 260, 2500);
 }
 
 function handleChange(e) {
@@ -585,8 +590,19 @@ function cueScore(input, raw, isCommit, cap) {
   const s = parseFloat(v);
   if (isNaN(s)) return;
   cap = cap > 0 ? cap : 100;
-  if (!isCommit && cueBand(s) !== cueBand(cueCeiling(s, v, cap))) return;
-  if (lastCue.input === input && v.startsWith(lastCue.value) && (v === lastCue.value || cueBand(s) === lastCue.band)) return;
+  const ceiling = cueCeiling(s, v, cap);
+  // "50" is already a complete entry: another digit would exceed 100, and a fraction
+  // needs a deliberate ".", so cue it now instead of waiting for blur.
+  const done50 = v === '50' && s === 50;
+  if (!isCommit && !done50 && cueBand(s) !== cueBand(ceiling)) {
+    log('cue skip "' + v + '" band=' + cueBand(s) + ' ceiling=' + ceiling + ' (' + cueBand(ceiling) + ')');
+    return;
+  }
+  if (lastCue.input === input && v.startsWith(lastCue.value) && (v === lastCue.value || cueBand(s) === lastCue.band)) {
+    log('cue dup "' + v + '"');
+    return;
+  }
+  log('cue fire "' + v + '" band=' + cueBand(s) + (isCommit ? ' [blur]' : ' [type]'));
   lastCue = { input, value: v, band: cueBand(s) };
   UI.playScoreCue(s);
   cuePopup(s);
@@ -908,11 +924,13 @@ document.addEventListener('DOMContentLoaded', () => {
   UI.preload().then(() => {
     clearTimeout(slowNote);
     const boot = document.getElementById('boot');
+    log('assets ready, showing app');
     if (boot) {
       boot.classList.add('is-done');
       setTimeout(() => boot.remove(), 450);
     }
     UI.init();
+    UI.warmBg();
     State.load();
     Render.all();
     document.addEventListener('click', handleClick);

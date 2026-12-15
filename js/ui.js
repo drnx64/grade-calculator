@@ -1,4 +1,8 @@
 // UI helpers: first-boot volume notice, eye echo, reveal sounds, undo toast.
+// DEBUG logs only on file:// or localhost; silent in production.
+const DEBUG = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const log = (...a) => { if (DEBUG) console.log('[gc]', ...a); };
+const BGM_VOL = 0.15;
 const UI = {
   init() {
     setTimeout(() => this.firstBootNotice(), 0);
@@ -36,14 +40,51 @@ const UI = {
 
   // Item score cue: below 50 -> womp, exactly 50 -> ting, above -> vine boom.
   playScoreCue(score) {
-    this._play(score < 50 ? SFX.below50 : score === 50 ? SFX.exactly50 : SFX.above50);
+    const band = score < 50 ? 'below50' : score === 50 ? 'exactly50' : 'above50';
+    log('cue score=' + score + ' band=' + band);
+    this._play(SFX[band]);
   },
 
   // Random path from the band's list. Empty list = no sound, no error.
   _play(list) {
-    if (!list || !list.length) return;
+    if (!list || !list.length) { log('play skipped: empty band'); return; }
     const src = list[Math.floor(Math.random() * list.length)];
-    try { new Audio(src).play().catch(() => {}); } catch {}
+    log('play', src);
+    try { new Audio(src).play().catch(e => log('play failed', e && e.name)); } catch {}
+  },
+
+  // Picks the track once and starts fetching it, so the first keystroke does not wait.
+  // Runs after the boot overlay: a 1 min track must never delay first paint.
+  warmBg() {
+    if (!SFX.bg || !SFX.bg.length) { log('bg: none in assets/sounds/bg'); return; }
+    this._bgSrc = SFX.bg[Math.floor(Math.random() * SFX.bg.length)];
+    log('bg warm ' + this._bgSrc);
+    try { const a = new Audio(); a.preload = 'auto'; a.src = this._bgSrc; } catch {}
+  },
+
+  // First score keystroke starts the track: 1s silent, linear ramp 1s->3s, then holds
+  // at BGM_VOL, well under the cue sounds that play at full volume. Plays once.
+  startBg() {
+    if (this._bg) { return; }
+    if (!this._bgSrc) { log('bg not started: no track picked'); return; }
+    try {
+      const a = new Audio(this._bgSrc);
+      a.volume = 0;
+      a.play().catch(e => log('bg play blocked', e && e.name)); // a keystroke is a user gesture
+      this._bg = a;
+      const t0 = performance.now();
+      let mark = -1;
+      const ramp = () => {
+        const t = (performance.now() - t0) / 1000;
+        if (t >= 3) { a.volume = BGM_VOL; log('bg ramp end vol=' + BGM_VOL); return; }
+        a.volume = t < 1 ? 0 : BGM_VOL * (t - 1) / 2;
+        const sec = Math.floor(t);
+        if (sec !== mark) { mark = sec; log('bg ramp t=' + t.toFixed(2) + 's vol=' + a.volume.toFixed(4)); }
+        requestAnimationFrame(ramp);
+      };
+      log('bg started ' + this._bgSrc);
+      requestAnimationFrame(ramp);
+    } catch (e) { log('bg error ' + e); this._bg = null; }
   },
 
   // Resolves once every listed asset answered, or a slow asset / slow network gives up.
@@ -53,8 +94,9 @@ const UI = {
       SFX.above50, SFX.below50, SFX.exactly50, SFX.eye
     );
     if (!paths.length) return Promise.resolve();
+    log('preload ' + paths.length + ' assets');
     const one = (src) => new Promise((done) => {
-      const timer = setTimeout(done, 3000); // one dead file must not hold the whole app
+      const timer = setTimeout(() => { log('slow asset (3s) ' + src); done(); }, 3000);
       const finish = () => { clearTimeout(timer); done(); };
       if (/\.(jpe?g|png|gif|webp)$/i.test(src)) {
         const img = new Image();
